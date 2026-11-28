@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ariana NB 12721</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: escritório de projetos, preciso e calmo
+   IDEA: prancheta de levantamento de áreas: a planta é o desenho, os quadros são a folha ao lado
+   PICTURE: a própria planta do DXF, grande, com as áreas pintadas por categoria
+   COLOUR and TYPE: pedra #e7e4df, preto, tijolo #c8371e, painéis brancos; Schibsted Grotesk
+   LAYOUT: barra de ferramentas, planta à esquerda, painel de classificação à direita, quadros embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#151312,#ece8e2);--mut:light-dark(#6b655e,#a49d94);--line:light-dark(#cfcac2,#3a3531);--acc:#c8371e;--pc:#1d7a5a;--pd:#d9a21b;--cc:#3f6fb5;--cd:#8a8f98}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{padding:16px max(2vw,14px) 10px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--mut);max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:0 max(2vw,14px) 10px;align-items:center}
+button,select,input{font:inherit;font-size:15px;color:var(--ink)}
+button{min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select,input{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+input[type=number]{width:100px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;padding:0 max(2vw,14px)}
+.fig{position:relative;min-height:62vh;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.fig.pick canvas{cursor:crosshair}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.empty[hidden],.hint[hidden]{display:none}
+.hint{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:13px;color:var(--mut)}
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card h2{font-size:16px;margin:0 0 8px;font-weight:700}
+.card label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+.card select,.card input{width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big{font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.small{font-size:13px;color:var(--mut)}
+.layers{max-height:220px;overflow:auto;font-size:13px}
+.layers label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);min-height:28px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.band{padding:18px max(2vw,14px) 40px}
+.band h2{font-size:20px;margin:18px 0 8px}
+.scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mut);background:light-dark(#f4f2ef,#1c1a17);position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+td.ok{color:var(--pc)}td.bad{color:var(--acc);font-weight:500}
+td button{min-height:30px;padding:0 8px;font-size:13px}
+.msg{min-height:20px;font-size:13px;color:var(--acc)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.fig{min-height:56vh}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Ariana NB 12721</h1>
+    <p>Quadros da NBR 12721 a partir do DXF. Abra a planta, deixe o app fechar as áreas pelas linhas do desenho, classifique cada uma e baixe os quadros em Excel.</p>
+  </div>
+  <div class="legend" aria-label="Legenda">
+    <span><i style="background:var(--pc)"></i>Privativa coberta</span>
+    <span><i style="background:var(--pd)"></i>Privativa terraço/descoberta</span>
+    <span><i style="background:var(--cc)"></i>Comum coberta</span>
+    <span><i style="background:var(--cd)"></i>Comum descoberta</span>
+  </div>
+</header>
+<div class="bar">
+  <input type="file" id="file" accept=".dxf" hidden>
+  <button class="pri" id="open">Abrir DXF</button>
+  <button id="demo">Exemplo</button>
+  <button id="fit">Ajustar</button>
+  <button id="next">Próximo desenho</button>
+  <button id="mPan" class="on">Navegar</button>
+  <button id="mPick">Tocar para medir</button>
+  <button id="auto">Detectar áreas na tela</button>
+  <label class="small" for="unit">Unidade do desenho</label>
+  <select id="unit"><option value="1">metro</option><option value="0.01">centímetro</option><option value="0.001">milímetro</option></select>
+  <label class="small" for="tol">Tolerância</label>
+  <input type="number" id="tol" value="0.08" step="0.01" min="0.001">
+  <span class="msg" id="msg" role="status"></span>
+</div>
+<div class="main">
+  <div class="fig" id="fig">
+    <canvas id="cv"></canvas>
+    <div class="empty" id="empty"><div><b>Nenhum desenho aberto</b>Toque em “Abrir DXF” ou em “Exemplo”.<br>Exporte do AutoCAD em DXF; o arquivo não sai do seu aparelho.</div></div>
+    <div class="hint" id="hint" hidden></div>
+  </div>
+  <aside>
+    <div class="card" id="selCard">
+      <h2>Área selecionada</h2>
+      <div class="big" id="selArea">–</div>
+      <div class="small" id="selInfo">Use “Tocar para medir” e toque dentro de um ambiente ou lote.</div>
+      <label for="fNome">Unidade (ou nome da área comum)</label>
+      <input id="fNome" placeholder="ex.: Apto 101, Lote 12, Hall">
+      <label for="fCat">Tipo de área</label>
+      <select id="fCat">
+        <option value="pc">Privativa coberta (padrão)</option>
+        <option value="pd">Privativa terraço / descoberta</option>
+        <option value="cc">Comum coberta</option>
+        <option value="cd">Comum descoberta</option>
+      </select>
+      <div class="row2">
+        <div><label for="fPav">Pavimento</label><input id="fPav" value="Térreo"></div>
+        <div><label for="fRep">Pavtos iguais</label><input id="fRep" type="number" value="1" min="1" step="1"></div>
+      </div>
+      <div class="row2" style="margin-top:10px">
+        <button class="pri" id="add">Guardar área</button>
+        <button id="clearSel">Limpar</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Camadas usadas para fechar áreas</h2>
+      <div class="row2" style="margin-bottom:6px"><button id="lAll">Todas</button><button id="lNone">Nenhuma</button></div>
+      <div class="layers" id="layers"><span class="small">Abra um DXF.</span></div>
+    </div>
+  </aside>
+</div>
+<section class="band">
+  <h2>Áreas guardadas</h2>
+  <div class="scroll"><table id="tReg"><thead><tr><th>Nome</th><th>Pavimento</th><th>Tipo</th><th>Área calculada m²</th><th>Área escrita m²</th><th>Dif.</th><th></th></tr></thead><tbody></tbody></table></div>
+  <h2>Parâmetros</h2>
+  <div class="card" style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end">
+    <div><label for="kPd">Coef. terraço / descoberta privativa</label><input id="kPd" type="number" value="0.75" step="0.05"></div>
+    <div><label for="kCd">Coef. descoberta comum</label><input id="kCd" type="number" value="0.10" step="0.05"></div>
+    <div><label for="cub">CUB R$/m²</label><input id="cub" type="number" value="2172.71" step="0.01" style="width:130px"></div>
+    <div><label for="terr">Área do terreno m²</label><input id="terr" type="number" value="" step="0.01" style="width:130px"></div>
+    <button class="pri" id="xls">Baixar quadros (.xlsx)</button>
+    <span class="small">CUB padrão: R8-N SindusCon-SP, maio/2026. Troque pelo do seu projeto.</span>
+  </div>
+  <h2>Quadro I – por pavimento</h2>
+  <div class="scroll"><table id="tQ1"></table></div>
+  <h2>Quadro II – por unidade</h2>
+  <div class="scroll"><table id="tQ2"></table></div>
+  <p class="small">Protótipo: áreas fechadas pelas linhas das camadas marcadas. Para área privativa real com paredes até o eixo, marque as camadas de eixo ou de face externa das paredes, ou ajuste no Excel. Os quadros precisam de conferência e assinatura do responsável técnico.</p>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),fig=$('fig');
+const CATN={pc:'Privativa coberta',pd:'Privativa terraço/desc.',cc:'Comum coberta',cd:'Comum descoberta'};
+const CATC={pc:'#1d7a5a',pd:'#d9a21b',cc:'#3f6fb5',cd:'#8a8f98'};
+let D=null,view={s:1,tx:0,ty:0},mode='pan',sel=null,regions=[],fileKey='',paths={},layerOn={};
+const msg=t=>$('msg').textContent=t||'';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=2)=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+// ---------- DXF parser ----------
+function parseDXF(txt){
+  const L=txt.split(/\r?\n/);const ents=[],blocks={};let sec=null,cur=null,blk=null;
+  const flush=()=>{if(!cur)return;if(cur.t==='BLOCK'){const g=cur.g;blk={name:get(g,'2'),bx:+get(g,'10',0),by:+get(g,'20',0),ents:[]};blocks[blk.name]=blk}
+    else if(cur.t==='ENDBLK'){blk=null}else if(sec==='ENTITIES')ents.push(cur);else if(sec==='BLOCKS'&&blk)blk.ents.push(cur)};
+  let ins=null;
+  for(let i=0;i+1<L.length;i+=2){const c=L[i].trim(),v=L[i+1];
+    if(c==='0'){flush();cur=null;if(v==='SECTION'){sec=L[i+3]&&L[i+3].trim();continue}if(v==='ENDSEC'){sec=null;continue}cur={t:v.trim(),g:[]};continue}
+    if(cur)cur.g.push([c,v]);else if(sec==='HEADER'&&c==='9'&&v.trim()==='$INSUNITS')ins=+((L[i+3]||'').trim());}
+  flush();return{ents,blocks,ins};
+}
+function get(g,c,d){for(const p of g)if(p[0]===c)return p[1];return d}
+function cleanM(s){return s.replace(/\\P/g,' ').replace(/\\[ACFHQTWfpLlOoKk][^;\\]*;/g,'').replace(/\\[LlOoKk]/g,'').replace(/[{}]/g,'').replace(/%%[cdp]/gi,'').trim()}
+function bulgePts(x1,y1,x2,y2,b,out){
+  if(!b){out.push(x2,y2);return}
+  const th=4*Math.atan(b),c=Math.hypot(x2-x1,y2-y1);if(c<1e-12){out.push(x2,y2);return}
+  const r=c/(2*Math.sin(th/2)),a=Math.atan2(y2-y1,x2-x1),cx=x1+r*Math.cos(a+Math.PI/2-th/2),cy=y1+r*Math.sin(a+Math.PI/2-th/2);
+  const s=Math.atan2(y1-cy,x1-cx),R=Math.abs(r),n=Math.max(4,Math.ceil(Math.abs(th)/0.2));
+  for(let k=1;k<=n;k++){const t=s+th*k/n;out.push(cx+R*Math.cos(t),cy+R*Math.sin(t))}
+}
+function explode(dxf){
+  const polys=[],texts=[],layers=new Set();
+  const walk=(ents,T,depth,inh)=>{
+    for(const e of ents){let L=get(e.g,'8','0');if(L==='0'&&inh)L=inh;const g=e.g,t=e.t;
+      if(t==='LINE'){const a=T(+get(g,'10'),+get(g,'20')),b=T(+get(g,'11'),+get(g,'21'));polys.push({L,p:[a[0],a[1],b[0],b[1]],c:false});layers.add(L)}
+      else if(t==='LWPOLYLINE'){const v=[];let x=null,cl=(+get(g,'70',0))&1;for(const [c,val] of g){if(c==='10')x=+val;else if(c==='20')v.push([x,+val,0]);else if(c==='42'&&v.length)v[v.length-1][2]=+val}
+        if(v.length<2)continue;const out=[v[0][0],v[0][1]];const n=v.length;
+        for(let k=0;k<(cl?n:n-1);k++){const p=v[k],q=v[(k+1)%n];bulgePts(p[0],p[1],q[0],q[1],p[2],out)}
+        if(cl){out.pop();out.pop()}
+        const w=[];for(let k=0;k<out.length;k+=2){const r=T(out[k],out[k+1]);w.push(r[0],r[1])}polys.push({L,p:w,c:!!cl});layers.add(L)}
+      else if(t==='ARC'||t==='CIRCLE'){const cx=+get(g,'10'),cy=+get(g,'20'),r=+get(g,'40');let a0=t==='ARC'?+get(g,'50'):0,a1=t==='ARC'?+get(g,'51'):360;if(a1<=a0)a1+=360;
+        const n=Math.max(6,Math.ceil((a1-a0)/10)),w=[];for(let k=0;k<=n;k++){const a=(a0+(a1-a0)*k/n)*Math.PI/180,q=T(cx+r*Math.cos(a),cy+r*Math.sin(a));w.push(q[0],q[1])}
+        if(t==='CIRCLE'){w.pop();w.pop()}polys.push({L,p:w,c:t==='CIRCLE'});layers.add(L)}
+      else if(t==='TEXT'||t==='MTEXT'){let s=get(g,'1','');if(t==='MTEXT')s=g.filter(p=>p[0]==='3').map(p=>p[1]).join('')+s;s=cleanM(s);if(!s)continue;
+        const q=T(+get(g,'10'),+get(g,'20'));texts.push({L,s,x:q[0],y:q[1],h:+get(g,'40',1)||1});layers.add(L)}
+      else if(t==='INSERT'&&depth<6){const b=dxf.blocks[get(g,'2')];if(!b)continue;
+        const x=+get(g,'10',0),y=+get(g,'20',0),sx=+get(g,'41',1),sy=+get(g,'42',1),r=(+get(g,'50',0))*Math.PI/180,co=Math.cos(r),si=Math.sin(r);
+        const T2=(px,py)=>{px-=b.bx;py-=b.by;return T(x+co*sx*px-si*sy*py,y+si*sx*px+co*sy*py)};walk(b.ents,T2,depth+1,L)}}};
+  walk(dxf.ents,(x,y)=>[x,y],0,null);
+  return{polys,texts,layers:[...layers].sort()};
+}
+// ---------- view ----------
+function bounds(polys){let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;const xs=[],ys=[];
+  for(const P of polys)for(let k=0;k<P.p.length;k+=2){xs.push(P.p[k]);ys.push(P.p[k+1])}
+  if(!xs.length)return[0,0,1,1];const q=(a,f)=>{const s=a.slice().sort((m,n)=>m-n);return s[Math.floor(f*(s.length-1))]};
+  return[q(xs,.001),q(ys,.001),q(xs,.999),q(ys,.999)]}
+function cluster(polys){const [x0,y0,x1,y1]=bounds(polys),N=40,w=(x1-x0)/N||1,h=(y1-y0)/N||1,H=new Float64Array(N*N);
+  for(const P of polys){const p=P.p;for(let k=0;k<p.length;k+=2){const i=Math.floor((p[k]-x0)/w),j=Math.floor((p[k+1]-y0)/h);if(i>=0&&j>=0&&i<N&&j<N)H[j*N+i]+=1}}
+  const lab=new Int32Array(N*N).fill(-1);const C=[];
+  for(let s0=0;s0<N*N;s0++){if(!H[s0]||lab[s0]>=0)continue;const st=[s0];lab[s0]=s0;let tot=0,a=N,b=N,c=-1,d=-1;
+    while(st.length){const k=st.pop(),i=k%N,j=(k-i)/N;tot+=H[k];a=Math.min(a,i);b=Math.min(b,j);c=Math.max(c,i);d=Math.max(d,j);
+      for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=N||jj>=N)continue;const q=jj*N+ii;if(H[q]&&lab[q]<0){lab[q]=s0;st.push(q)}}}
+    C.push({tot,bb:[x0+a*w,y0+b*h,x0+(c+1)*w,y0+(d+1)*h]})}
+  C.sort((m,n)=>n.tot-m.tot);const keep=C.filter(c=>c.tot>=C[0].tot*0.05).slice(0,12);return keep.length?keep.map(c=>c.bb):[[x0,y0,x1,y1]]}
+function resize(){const r=fig.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;draw()}
+function fit(){if(!D)return;const [x0,y0,x1,y1]=D.bb,r=fig.getBoundingClientRect();const s=Math.min(r.width/(x1-x0||1),r.height/(y1-y0||1))*0.92;
+  view={s,tx:r.width/2-s*(x0+x1)/2,ty:r.height/2+s*(y0+y1)/2};draw()}
+const w2s=(x,y)=>[view.tx+x*view.s,view.ty-y*view.s],s2w=(x,y)=>[(x-view.tx)/view.s,(view.ty-y)/view.s];
+function buildPaths(){paths={};for(const P of D.polys){const pa=paths[P.L]||(paths[P.L]=new Path2D());pa.moveTo(P.p[0],P.p[1]);for(let k=2;k<P.p.length;k+=2)pa.lineTo(P.p[k],P.p[k+1]);if(P.c)pa.closePath()}}
+function polyPath(p){const pa=new Path2D();pa.moveTo(p[0],p[1]);for(let k=2;k<p.length;k+=2)pa.lineTo(p[k],p[k+1]);pa.closePath();return pa}
+function draw(){const dpr=devicePixelRatio||1;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);if(!D)return;
+  const ink=getComputedStyle(document.body).color;ctx.setTransform(dpr*view.s,0,0,-dpr*view.s,dpr*view.tx,dpr*view.ty);
+  for(const r of regions){ctx.fillStyle=CATC[r.cat]+'99';ctx.fill(polyPath(r.poly))}
+  if(sel){ctx.fillStyle='#c8371e55';ctx.fill(polyPath(sel.poly));ctx.strokeStyle='#c8371e';ctx.lineWidth=2.5/view.s;ctx.stroke(polyPath(sel.poly))}
+  ctx.lineWidth=1/view.s;for(const L in paths){ctx.strokeStyle=layerOn[L]?ink:ink+'40';ctx.globalAlpha=layerOn[L]?0.85:0.35;ctx.stroke(paths[L])}ctx.globalAlpha=1;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#c8371e';ctx.textBaseline='middle';let n=0;
+  for(const t of D.texts){const px=t.h*view.s;if(px<7)continue;const [sx,sy]=w2s(t.x,t.y);if(sx<-50||sy<-20||sx>cv.width/dpr+50||sy>cv.height/dpr+20)continue;ctx.font=`${Math.min(px,18)}px system-ui`;ctx.fillText(t.s.slice(0,40),sx,sy);if(++n>1500)break}
+  ctx.fillStyle=ink;ctx.font='bold 12px system-ui';ctx.textAlign='center';
+  for(const r of regions){const [sx,sy]=w2s(r.cx,r.cy);ctx.fillText(r.nome,sx,sy-7);ctx.font='12px system-ui';ctx.fillText(fmt(r.area)+' m²',sx,sy+8);ctx.font='bold 12px system-ui'}
+  ctx.textAlign='start'}
+// ---------- planar faces ----------
+function faces(x0,y0,x1,y1){
+  const tol=+$('tol').value||0.05,S=[];
+  for(const P of D.polys){if(!layerOn[P.L])continue;const p=P.p,n=p.length/2;for(let k=0;k<(P.c?n:n-1);k++){const a=k*2,b=((k+1)%n)*2;const ax=p[a],ay=p[a+1],bx=p[b],by=p[b+1];
+    if(Math.max(ax,bx)<x0||Math.min(ax,bx)>x1||Math.max(ay,by)<y0||Math.min(ay,by)>y1)continue;if(Math.hypot(bx-ax,by-ay)>1e-9)S.push([ax,ay,bx,by])}}
+  if(S.length>60000)return{err:'Muitas linhas na tela ('+S.length+'). Aproxime o zoom ou desmarque camadas.'};
+  const cuts=S.map(()=>[0,1]),cs=Math.max((x1-x0)/80,tol*20),grid=new Map();
+  S.forEach((s,i)=>{const gx0=Math.floor((Math.min(s[0],s[2])-tol)/cs),gx1=Math.floor((Math.max(s[0],s[2])+tol)/cs),gy0=Math.floor((Math.min(s[1],s[3])-tol)/cs),gy1=Math.floor((Math.max(s[1],s[3])+tol)/cs);
+    for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){const k=gx+','+gy;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(i)}});
+  const seen=new Set();
+  for(const a of grid.values())for(let m=0;m<a.length;m++)for(let n=m+1;n<a.length;n++){const i=a[m],j=a[n],key=i<j?i*1e6+j:j*1e6+i;if(seen.has(key))continue;seen.add(key);
+    const p=S[i],q=S[j],d1x=p[2]-p[0],d1y=p[3]-p[1],d2x=q[2]-q[0],d2y=q[3]-q[1],den=d1x*d2y-d1y*d2x;if(Math.abs(den)<1e-12)continue;
+    const t=((q[0]-p[0])*d2y-(q[1]-p[1])*d2x)/den,u=((q[0]-p[0])*d1y-(q[1]-p[1])*d1x)/den,e1=tol/Math.hypot(d1x,d1y),e2=tol/Math.hypot(d2x,d2y);
+    if(t>=-e1&&t<=1+e1&&u>=-e2&&u<=1+e2){cuts[i].push(Math.min(1,Math.max(0,t)));cuts[j].push(Math.min(1,Math.max(0,u)))}}
+  const nodes=[],ng=new Map();
+  const nid=(x,y)=>{const kx=Math.round(x/tol),ky=Math.round(y/tol);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const a=ng.get((kx+dx)+','+(ky+dy));if(a)for(const id of a){const nd=nodes[id];if(Math.hypot(nd[0]-x,nd[1]-y)<tol)return id}}
+    nodes.push([x,y]);const k=kx+','+ky;(ng.get(k)||ng.set(k,[]).get(k)).push(nodes.length-1);return nodes.length-1};
+  const E=new Set();
+  S.forEach((s,i)=>{const c=[...new Set(cuts[i].map(v=>Math.round(v*1e9)/1e9))].sort((a,b)=>a-b);let prev=null;
+    for(const v of c){const id=nid(s[0]+(s[2]-s[0])*v,s[1]+(s[3]-s[1])*v);if(prev!==null&&prev!==id)E.add(prev<id?prev+'_'+id:id+'_'+prev);prev=id}});
+  let edges=[...E].map(k=>k.split('_').map(Number));
+  for(;;){const deg=new Map();for(const [u,v] of edges){deg.set(u,(deg.get(u)||0)+1);deg.set(v,(deg.get(v)||0)+1)}const nx=edges.filter(([u,v])=>deg.get(u)>1&&deg.get(v)>1);if(nx.length===edges.length)break;edges=nx}
+  const adj=new Map();for(const [u,v] of edges){(adj.get(u)||adj.set(u,[]).get(u)).push(v);(adj.get(v)||adj.set(v,[]).get(v)).push(u)}
+  for(const [u,L] of adj)L.sort((a,b)=>Math.atan2(nodes[a][1]-nodes[u][1],nodes[a][0]-nodes[u][0])-Math.atan2(nodes[b][1]-nodes[u][1],nodes[b][0]-nodes[u][0]));
+  const used=new Set(),F=[];
+  for(const [u,L] of adj)for(const v of L){if(used.has(u+'>'+v))continue;const cyc=[];let a=u,b=v,guard=0;
+    while(!used.has(a+'>'+b)&&guard++<20000){used.add(a+'>'+b);cyc.push(a);const N=adj.get(b),i=N.indexOf(a);const c=N[(i-1+N.length)%N.length];a=b;b=c}
+    const p=[];for(const k of cyc)p.push(nodes[k][0],nodes[k][1]);const A=area(p);if(A>tol*tol*4)F.push({poly:p,area:A})}
+  return{F};
+}
+function area(p){let A=0;const n=p.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;A+=p[2*i]*p[2*j+1]-p[2*j]*p[2*i+1]}return A/2}
+function pip(x,y,p){let c=false;const n=p.length/2;for(let i=0,j=n-1;i<n;j=i++){const xi=p[2*i],yi=p[2*i+1],xj=p[2*j],yj=p[2*j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function centroid(p){let x=0,y=0;const n=p.length/2;for(let i=0;i<n;i++){x+=p[2*i];y+=p[2*i+1]}return[x/n,y/n]}
+function viewBox(){const r=fig.getBoundingClientRect(),a=s2w(0,0),b=s2w(r.width,r.height);return[a[0],b[1],b[0],a[1]]}
+const uf=()=>+$('unit').value,A2=a=>a*uf()*uf();
+function labels(poly){const ins=D.texts.filter(t=>pip(t.x,t.y,poly)).map(t=>t.s);
+  let written=null,name='';for(const s of ins){const m=s.match(/(?:A\s*=\s*)?(\d+[.,]\d+)\s*m(?:2|²)/i);if(m&&written===null)written=+m[1].replace(',','.')}
+  const nm=ins.find(s=>/^(apto|apt|lote|casa|final|unid|hall|circ|sala)/i.test(s))||ins.find(s=>/^\d{1,4}$/.test(s))||ins.find(s=>/[A-Za-zÀ-ú]{3}/.test(s)&&!/m(2|²)/.test(s))||'';
+  name=nm.split(' / ')[0];return{written,name,ins}}
+function pickAt(sx,sy){const [x,y]=s2w(sx,sy),vb=viewBox(),res=faces(...vb);if(res.err){msg(res.err);return}
+  const c=res.F.filter(f=>pip(x,y,f.poly)).sort((a,b)=>a.area-b.area)[0];
+  if(!c){msg('Nenhuma área fechada aqui. Verifique as camadas marcadas ou aumente a tolerância.');sel=null;showSel();draw();return}
+  msg('');const lb=labels(c.poly);const cc=centroid(c.poly);sel={poly:c.poly,area:A2(c.area),written:lb.written,cx:cc[0],cy:cc[1]};
+  if(lb.name)$('fNome').value=/^\d+$/.test(lb.name)?'Unidade '+lb.name:lb.name;showSel();draw()}
+function showSel(){if(!sel){$('selArea').textContent='–';$('selInfo').textContent='Toque dentro de um ambiente ou lote.';return}
+  $('selArea').textContent=fmt(sel.area)+' m²';$('selInfo').textContent=sel.written!=null?('Área escrita no desenho: '+fmt(sel.written)+' m² (dif. '+fmt(sel.area-sel.written)+')'):'Sem área escrita dentro do polígono.'}
+function addRegion(r){regions.push(r);save();render();draw()}
+$('add').onclick=()=>{if(!sel){msg('Selecione uma área primeiro.');return}
+  addRegion({id:Date.now()+Math.random(),poly:sel.poly,cx:sel.cx,cy:sel.cy,area:sel.area,written:sel.written,nome:$('fNome').value.trim()||'Sem nome',cat:$('fCat').value,pav:$('fPav').value.trim()||'Térreo',rep:Math.max(1,parseInt($('fRep').value)||1)});sel=null;showSel()};
+$('clearSel').onclick=()=>{sel=null;showSel();draw()};
+$('auto').onclick=()=>{if(!D)return;const res=faces(...viewBox());if(res.err){msg(res.err);return}
+  let n=0;const pav=$('fPav').value.trim()||'Térreo',rep=Math.max(1,parseInt($('fRep').value)||1),cat=$('fCat').value;
+  for(const f of res.F){const lb=labels(f.poly);if(lb.written==null&&!lb.name)continue;const c=centroid(f.poly);if(regions.some(r=>pip(c[0],c[1],r.poly)))continue;
+    regions.push({id:Date.now()+Math.random(),poly:f.poly,cx:c[0],cy:c[1],area:A2(f.area),written:lb.written,nome:lb.name?(/^\d+$/.test(lb.name)?'Unidade '+lb.name:lb.name):'Área '+(regions.length+1),cat,pav,rep});n++}
+  save();render();draw();msg(n?`${n} áreas detectadas com texto dentro. Confira as que ficaram em vermelho na tabela.`:'Nenhuma área com texto encontrada na tela.')};
+// ---------- tables ----------
+function calc(){const kPd=+$('kPd').value,kCd=+$('kCd').value,cub=+$('cub').value||0;
+  const pav=new Map();for(const r of regions){const k=r.pav;const P=pav.get(k)||{nome:k,S:r.rep,pc:0,pd:0,cc:0,cd:0};P.S=Math.max(P.S,r.rep);P[r.cat]+=r.area;pav.set(k,P)}
+  const Q1=[...pav.values()].map(P=>({...P,pdE:P.pd*kPd,cdE:P.cd*kCd,real:P.pc+P.pd+P.cc+P.cd,eq:P.pc+P.pd*kPd+P.cc+P.cd*kCd}));
+  const T={pc:0,pd:0,pdE:0,cc:0,cd:0,cdE:0,real:0,eq:0};for(const P of Q1)for(const k in T)T[k]+=P[k]*P.S;
+  const un=new Map();for(const r of regions){if(r.cat!=='pc'&&r.cat!=='pd')continue;const k=r.nome+'|'+r.pav;const U=un.get(k)||{nome:r.nome,pav:r.pav,q:r.rep,V:0,W:0};U[r.cat==='pc'?'V':'W']+=r.area;un.set(k,U)}
+  const Q2=[...un.values()].map(U=>({...U,X:U.W*kPd}));Q2.forEach(U=>{U.Y=U.V+U.W;U.Z=U.V+U.X});const sZ=Q2.reduce((s,U)=>s+U.Z*U.q,0)||1;
+  Q2.forEach(U=>{U.AG=U.Z/sZ;U.AH=U.AG*T.cc;U.AI=U.AG*T.cd;U.AJ=U.AG*T.cdE;U.AM=U.Y+U.AH+U.AI;U.AN=U.Z+U.AH+U.AJ;U.custo=U.AN*cub});
+  return{Q1,T,Q2,cub,kPd,kCd}}
+function render(){const tb=$('tReg').tBodies[0];
+  tb.innerHTML=regions.map(r=>{const d=r.written!=null?r.area-r.written:null;return`<tr><td>${esc(r.nome)}</td><td>${esc(r.pav)} ×${r.rep}</td><td>${CATN[r.cat]}</td><td>${fmt(r.area)}</td><td>${r.written!=null?fmt(r.written):'–'}</td><td class="${d==null?'':Math.abs(d)<=0.5?'ok':'bad'}">${d==null?'–':fmt(d)}</td><td><button data-e="${r.id}">Editar</button> <button data-d="${r.id}">Excluir</button></td></tr>`}).join('')||'<tr><td colspan="7" class="small">Nenhuma área guardada ainda.</td></tr>';
+  const c=calc();
+  $('tQ1').innerHTML='<thead><tr><th>Pavimento</th><th>Priv. coberta</th><th>Priv. terraço/desc. real</th><th>Equiv.</th><th>Comum coberta</th><th>Comum desc. real</th><th>Equiv.</th><th>Área real</th><th>Área equiv.</th><th>Pavtos</th></tr></thead><tbody>'+
+   c.Q1.map(P=>`<tr><td>${esc(P.nome)}</td><td>${fmt(P.pc)}</td><td>${fmt(P.pd)}</td><td>${fmt(P.pdE)}</td><td>${fmt(P.cc)}</td><td>${fmt(P.cd)}</td><td>${fmt(P.cdE)}</td><td>${fmt(P.real)}</td><td>${fmt(P.eq)}</td><td>${P.S}</td></tr>`).join('')+
+   `<tr class="tot"><td>Totais</td><td>${fmt(c.T.pc)}</td><td>${fmt(c.T.pd)}</td><td>${fmt(c.T.pdE)}</td><td>${fmt(c.T.cc)}</td><td>${fmt(c.T.cd)}</td><td>${fmt(c.T.cdE)}</td><td>${fmt(c.T.real)}</td><td>${fmt(c.T.eq)}</td><td></td></tr></tbody>`;
+  $('tQ2').innerHTML='<thead><tr><th>Unidade</th><th>Pavimento</th><th>Qtd.</th><th>Priv. coberta</th><th>Terraço/desc.</th><th>Priv. real</th><th>Priv. equiv.</th><th>Coef. proporc.</th><th>Comum real</th><th>Área real total</th><th>Área equiv. total</th><th>Custo R$</th></tr></thead><tbody>'+
+   c.Q2.map(U=>`<tr><td>${esc(U.nome)}</td><td>${esc(U.pav)}</td><td>${U.q}</td><td>${fmt(U.V)}</td><td>${fmt(U.W)}</td><td>${fmt(U.Y)}</td><td>${fmt(U.Z)}</td><td>${fmt(U.AG,9)}</td><td>${fmt(U.AH+U.AI)}</td><td>${fmt(U.AM)}</td><td>${fmt(U.AN)}</td><td>${fmt(U.custo)}</td></tr>`).join('')+'</tbody>'}
+$('tReg').onclick=e=>{const d=e.target.dataset;if(d.d){regions=regions.filter(r=>String(r.id)!==d.d);save();render();draw()}
+  if(d.e){const r=regions.find(r=>String(r.id)===d.e);if(!r)return;sel={poly:r.poly,area:r.area,written:r.written,cx:r.cx,cy:r.cy};$('fNome').value=r.nome;$('fCat').value=r.cat;$('fPav').value=r.pav;$('fRep').value=r.rep;regions=regions.filter(x=>x!==r);showSel();save();render();draw();fig.scrollIntoView({behavior:'smooth'})}};
+['kPd','kCd','cub','terr'].forEach(id=>$(id).addEventListener('input',()=>{render();save()}));
+function save(){try{localStorage.setItem('nbr:'+fileKey,JSON.stringify({regions,k:[$('kPd').value,$('kCd').value,$('cub').value,$('terr').value]}))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem('nbr:'+fileKey)||'null');if(o){regions=o.regions||[];[$('kPd').value,$('kCd').value,$('cub').value,$('terr').value]=o.k}}catch(e){}}
+// ---------- excel ----------
+$('xls').onclick=async()=>{if(!regions.length){msg('Guarde algumas áreas antes de gerar os quadros.');return}if(!window.XLSX){msg('Biblioteca de Excel não carregou.');return}
+  const c=calc(),wb=XLSX.utils.book_new(),terr=+$('terr').value||0;
+  const par=[['Parâmetros'],['Coef. terraço/descoberta privativa',c.kPd],['Coef. descoberta comum',c.kCd],['CUB R$/m²',c.cub],['Área do terreno m²',terr]];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(par),'Parametros');
+  const q1=[['QUADRO I - ÁREAS NOS PAVIMENTOS'],['Pavimento','Priv. coberta padrão','Priv. dif./desc. real','Priv. dif. equiv.','Comum coberta','Comum desc. real','Comum desc. equiv.','Área real','Área equivalente','Nº pavtos iguais']];
+  c.Q1.forEach((P,i)=>{const r=i+3;q1.push([P.nome,+P.pc.toFixed(2),+P.pd.toFixed(2),{f:`C${r}*Parametros!$B$2`},+P.cc.toFixed(2),+P.cd.toFixed(2),{f:`F${r}*Parametros!$B$3`},{f:`B${r}+C${r}+E${r}+F${r}`},{f:`B${r}+D${r}+E${r}+G${r}`},P.S])});
+  const n1=c.Q1.length,e1=n1+2;q1.push(['TOTAIS',...'BCDEFGHI'.split('').map(col=>({f:`SUMPRODUCT(${col}3:${col}${e1},$J$3:$J$${e1})`}))]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(q1),'Quadro I');
+  const T=e1+1,q2=[['QUADRO II / IV - UNIDADES AUTÔNOMAS'],['Unidade','Pavimento','Qtd.','Priv. coberta','Priv. dif. real','Priv. dif. equiv.','Priv. real','Priv. equiv.','Coef. proporcionalidade','Comum coberta','Comum desc. real','Comum desc. equiv.','Área real total','Área equiv. total','Custo R$','Fração ideal terreno m²']];
+  c.Q2.forEach((U,i)=>{const r=i+3;q2.push([U.nome,U.pav,U.q,+U.V.toFixed(2),+U.W.toFixed(2),{f:`E${r}*Parametros!$B$2`},{f:`D${r}+E${r}`},{f:`D${r}+F${r}`},{f:`ROUND(H${r}/$H$${c.Q2.length+3},9)`},{f:`I${r}*'Quadro I'!$E$${T}`},{f:`I${r}*'Quadro I'!$F$${T}`},{f:`I${r}*'Quadro I'!$G$${T}`},{f:`G${r}+J${r}+K${r}`},{f:`H${r}+J${r}+L${r}`},{f:`ROUND(N${r}*Parametros!$B$4,2)`},{f:`I${r}*Parametros!$B$5`}])});
+  const e2=c.Q2.length+2;q2.push(['TOTAIS','',{f:`SUM(C3:C${e2})`},...'DEFGHIJKLMNOP'.split('').map(col=>({f:`SUMPRODUCT(${col}3:${col}${e2},$C$3:$C$${e2})`}))]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(q2),'Quadro II e IV');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Nome','Pavimento','Pavtos iguais','Tipo','Área calculada m²','Área escrita m²'],...regions.map(r=>[r.nome,r.pav,r.rep,CATN[r.cat],+r.area.toFixed(4),r.written])]),'Areas levantadas');
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  try{const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Quadros_NBR12721.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);msg('Planilha gerada.')}
+  catch(e){msg('Não foi possível baixar a planilha.')}};
+// ---------- files ----------
+async function openText(txt,name){msg('Lendo o desenho…');await new Promise(r=>setTimeout(r,20));
+  try{const dxf=parseDXF(txt),g=explode(dxf);if(!g.polys.length)throw new Error('sem geometria');
+    const cl=cluster(g.polys);D={...g,cl,ci:0,bb:cl[0]};layerOn={};const skip=/(cota|dim|text|hatch|mob|piso|simbol|doc|eixo)/i;g.layers.forEach(L=>layerOn[L]=!skip.test(L));
+    const ls=[];for(const P of g.polys){if(ls.length>40000)break;for(let k=2;k<P.p.length;k+=2)ls.push(Math.hypot(P.p[k]-P.p[k-2],P.p[k+1]-P.p[k-1]))}
+    ls.sort((a,b)=>a-b);const med=ls[Math.floor(ls.length/2)]||1;$('unit').value=med>200?'0.001':med>20?'0.01':'1';
+    fileKey=name;regions=[];load();buildPaths();renderLayers();$('empty').hidden=true;resize();fit();render();
+    msg(`${cl.length>1?cl.length+' desenhos no arquivo; use “Próximo desenho”. ':''}Escala detectada: ${$('unit').selectedOptions[0].text} (confira). ${g.polys.length.toLocaleString('pt-BR')} linhas, ${g.texts.length.toLocaleString('pt-BR')} textos, ${g.layers.length} camadas.`)}
+  catch(e){msg('Não consegui ler este DXF ('+e.message+'). Salve como DXF ASCII no AutoCAD.')}}
+function renderLayers(){$('layers').innerHTML=D.layers.map((L,i)=>`<label><input type="checkbox" data-l="${i}" ${layerOn[L]?'checked':''}> ${esc(L)}</label>`).join('')}
+$('layers').onchange=e=>{const i=e.target.dataset.l;if(i==null)return;layerOn[D.layers[i]]=e.target.checked;draw()};
+$('lAll').onclick=()=>{if(!D)return;D.layers.forEach(L=>layerOn[L]=true);renderLayers();draw()};
+$('lNone').onclick=()=>{if(!D)return;D.layers.forEach(L=>layerOn[L]=false);renderLayers();draw()};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(_){t=new TextDecoder('windows-1252').decode(b)}openText(t,f.name+':'+f.size)};
+fig.addEventListener('dragover',e=>e.preventDefault());fig.addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){const b=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(_){t=new TextDecoder('windows-1252').decode(b)}openText(t,f.name+':'+f.size)}});
+$('demo').onclick=()=>{const o=['0','SECTION','2','ENTITIES'];const ln=(l,a,b,c,d)=>o.push('0','LINE','8',l,'10',a,'20',b,'11',c,'21',d);const tx=(l,s,x,y,h)=>o.push('0','TEXT','8',l,'10',x,'20',y,'40',h,'1',s);
+  ln('DIVISAS',0,0,44.1,0);ln('DIVISAS',0,14,44.1,14);ln('DIVISAS',0,14,0,20);ln('DIVISAS',44.1,14,44.1,20);ln('VIA',0,20,44.1,20);
+  for(let i=0;i<=7;i++)ln('DIVISAS',i*6.3,0,i*6.3,14);for(let i=0;i<7;i++){tx('TEXTO',String(i+1),i*6.3+2.8,8,0.8);tx('TEXTO',i===3?'A=86,00m2':'A=88,20m2',i*6.3+1,6,0.6)}
+  tx('TEXTO','VIA INTERNA',18,17,0.9);o.push('0','ENDSEC','0','EOF');openText(o.join('\n'),'exemplo');$('fPav').value='Térreo';
+  setTimeout(()=>{$('auto').click()},60)};
+// ---------- interaction ----------
+const ptrs=new Map();let moved=false,pinch=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);moved=false;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:view.s}}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId),dx=e.offsetX-p[0],dy=e.offsetY-p[1];
+  if(ptrs.size===2&&pinch){ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;zoomAt(mx,my,pinch.s*d/pinch.d/view.s);moved=true;return}
+  if(Math.abs(dx)+Math.abs(dy)>3)moved=true;if(moved){view.tx+=dx;view.ty+=dy;ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);draw()}});
+cv.addEventListener('pointerup',e=>{const was=ptrs.has(e.pointerId);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(was&&!moved&&mode==='pick'&&D)pickAt(e.offsetX,e.offsetY)});
+cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null});
+function zoomAt(x,y,f){view.tx=x-(x-view.tx)*f;view.ty=y-(y-view.ty)*f;view.s*=f;draw()}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,Math.exp(-e.deltaY*0.0015))},{passive:false});
+const setMode=m=>{mode=m;$('mPan').classList.toggle('on',m==='pan');$('mPick').classList.toggle('on',m==='pick');fig.classList.toggle('pick',m==='pick');
+  $('hint').hidden=m!=='pick';$('hint').textContent='Toque dentro de uma área para medir. Arraste para mover.'};
+$('mPan').onclick=()=>setMode('pan');$('mPick').onclick=()=>setMode('pick');$('fit').onclick=fit;$('next').onclick=()=>{if(!D)return;D.ci=(D.ci+1)%D.cl.length;D.bb=D.cl[D.ci];fit();msg(`Desenho ${D.ci+1} de ${D.cl.length} no arquivo.`)};
+$('unit').onchange=()=>msg('Unidade alterada: áreas novas usarão a nova escala.');
+new ResizeObserver(resize).observe(fig);render();
+}
+</script>
+</body>
+</html>
