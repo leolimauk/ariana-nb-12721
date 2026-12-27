@@ -31,3 +31,8 @@ test('textos do Quadro V saem da planta, e observações vão para a linha certa
   assert.equal(v('Q IV-B1', 'L18'), 'esquina'); assert.match(v(Q, 'G65'), /decimais\. Nota A$/); assert.match(v(Q, 'AA65'), /Nota B$/); assert.equal(o.sug.porPav, 'Térreo: 40; 2º pavto: 40');
   for (const [f, c] of [[Q, 'B7'], [Q, 'V7'], [Q, 'AS5'], ['Q - III', 'D5'], ['Q IV-B1', 'B5'], ['Q - V', 'D5'], ['Q - VI', 'D5'], ['Q - VII', 'D5'], ['Q - VIII', 'D5']]) assert.equal(v(f, c), 'Rua X, 10', f + c); assert.deepEqual(erros(o.L), []);
 });
+test('PDF tem os mesmos textos e números da planilha, em todas as folhas', () => {
+  for (const n of [4, 60]) { const o = X.preencher(N.calc(casas(n), P), { cub: 2000, terr: 9000, local: 'Rua (X) \\ 10', resp: 'João Ação', numer: 'texto longo '.repeat(20) }), b = X.pdf(o.L), t = Buffer.from(b).toString('latin1'), jun = t.replace(/ Tj ET\nBT [^\n]*? Td \(/g, '\n').replace(/\\([()\\])/g, '$1');
+    assert.ok(t.startsWith('%PDF-1.4') && t.endsWith('%%EOF')); assert.equal(+/startxref\n(\d+)/.exec(t)[1], t.lastIndexOf('xref\n0 ')); const f = X.folhas(o.L); assert.equal(f.length, 11); assert.ok(+/Count (\d+)/.exec(t)[1] >= 11);
+    for (const s of ['João Ação', 'Rua (X) \\ 10', `Casa 01 a Casa ${n}`, X.mostra(o.custo, '#,##0.00'), X.mostra(o.L.val(Q, 'AG23'), '0.000000000')]) if (!s.includes('01 a')) assert.ok(jun.includes(s), s); for (let i = 1; i <= n; i++) assert.ok(t.includes(`(Casa ${String(i).padStart(2, '0')})`)); }
+});

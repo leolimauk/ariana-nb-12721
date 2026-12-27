@@ -47,7 +47,7 @@ dialog{border:0;border-radius:16px;padding:24px;width:min(520px,calc(100vw - 24p
 .memo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}.sec>button{justify-self:start}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin}.tabs button{flex:none;padding:0 14px}.tabs [aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .folha{overflow:auto;background:#fff;color:#000;border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:14px;color-scheme:light}
-.xl{table-layout:fixed;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.15;color:#000}.xl td,.xl td:first-child{border:0 solid #000;padding:0 2px;white-space:pre;vertical-align:bottom;text-align:left;font-weight:400;min-width:0;position:static;background:none;overflow:visible}.vt{writing-mode:vertical-rl;transform:rotate(180deg);white-space:pre;display:inline-block}
+.xl{table-layout:fixed;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.15;color:#000}.xl td,.xl td:first-child{border:0 solid #000;padding:0 2px;white-space:pre;vertical-align:bottom;text-align:left;font-weight:400;min-width:0;position:static;background:none;overflow:visible}.vt{writing-mode:vertical-rl;transform:rotate(180deg);white-space:pre-wrap;display:inline-block}
 #prn{display:none}
 @media(max-width:640px){nav{padding:3px;gap:0}nav b{display:none}nav button{font-size:15px;padding:0 4px;gap:4px}}
 @page{size:A4 landscape;margin:8mm}@page port{size:A4 portrait;margin:8mm}@page land{size:A4 landscape;margin:8mm}

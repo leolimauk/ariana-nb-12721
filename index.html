@@ -7,7 +7,7 @@
 <meta name="description" content="Abra a planta em DXF, meça as áreas e gere os quadros da ABNT NBR 12721 em Excel ou PDF. O arquivo não sai do aparelho.">
 <meta name="theme-color" content="#c8371e">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body data-view="planta">
 <header>
@@ -95,7 +95,7 @@
 </main>
 
 <main id="quadros" hidden>
-  <div class="head"><h2>Quadros</h2><div class="row"><button class="pri" id="xls">Baixar Excel</button><button id="pdf">Imprimir ou PDF</button></div></div>
+  <div class="head"><h2>Quadros</h2><div class="row"><button class="pri" id="xls">Baixar Excel</button><button class="pri" id="pdf">Baixar PDF</button><button id="prt">Imprimir</button></div></div>
   <div class="sumup" id="sumup"></div>
   <ul class="checks" id="chk2"></ul>
   <div class="tabs" id="qtabs" role="tablist" aria-label="Quadros"></div>
@@ -107,9 +107,9 @@
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <noscript>Este app precisa de JavaScript.</noscript>
-<script src="nucleo.js"></script>
-<script src="modelo.js"></script>
-<script src="quadros.js"></script>
-<script src="app.js"></script>
+<script src="nucleo.js?v=4"></script>
+<script src="modelo.js?v=4"></script>
+<script src="quadros.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

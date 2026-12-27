@@ -137,17 +137,51 @@ function mostra(v, n = 'General') {
   if (s === 'General') return String(+v.toFixed(6)).replace('.', ','); const pc = s.includes('%'), d = (/\.([0#]+)/.exec(s)?.[1] ?? '').length; return (pc ? v * 100 : v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: s.includes(',') }) + (pc ? '%' : '');
 }
 const NOMES = [['Preliminares'], ['I', 'II', 'IV-A'], ['III'], ['IV-B'], ['V'], ['VI'], ['VII'], ['VIII'], ['Memória']], ORD = ['Preliminares', 'I', 'II', 'III', 'IV-A', 'IV-B', 'V', 'VI', 'VII', 'VIII', 'Memória'];
-/** Folhas em HTML, na ordem dos quadros: [{ id, land, w, html }]. */
-function folhas(L) {
+/** Desenho de cada folha: colunas, alturas e células com estilo. A tela, a impressão e o PDF usam estas mesmas células, que são as do Excel. */
+function desenho(L) {
   const P = []; L.S.forEach((s, i) => s.a.forEach((a, j) => {
-    const [y0, x0, y1, x1] = a, px = x => Math.round((s.w[x - 1] ?? 9.14) * 7 + 5), skip = new Set(), span = new Map(); for (const [r1, c1, r2, c2] of s.m) { span.set(r1 + ',' + c1, [r2 - r1 + 1, Math.min(c2, x1) - c1 + 1]); for (let y = r1; y <= r2; y++) for (let x = c1; x <= c2; x++) if (y !== r1 || x !== c1) skip.add(y + ',' + x); }
-    let w = 0, H = '<colgroup>'; for (let x = x0; x <= x1; x++) { w += px(x); H += `<col style="width:${px(x)}px">`; } H += '</colgroup>'; let hh = 0;
-    for (let y = y0; y <= y1; y++) { const ht = (s.h[y] ?? 12.75) * 4 / 3; hh += ht; H += `<tr style="height:${ht.toFixed(1)}px">`; for (let x = x0; x <= x1; x++) { if (skip.has(y + ',' + x)) continue; const c = s.cells.get(col(x) + y), t = M.css[c?.[0]] ?? {}, v = c ? (c.length > 2 ? c[2] : c[1]) : null, full = X => { const o = s.cells.get(col(X) + y); return !!o && (o[2] ?? o[1] ?? '') !== ''; }; let sp = span.get(y + ',' + x);
-      if (!sp && v && t.h === 'centerContinuous') { let e = x; while (e < x1 && !full(e + 1) && M.css[s.cells.get(col(e + 1) + y)?.[0]]?.h === 'centerContinuous') skip.add(y + ',' + ++e); if (e > x) sp = [1, e - x + 1]; } let B = t.B; if (sp) { const e = M.css[s.cells.get(col(x + sp[1] - 1) + (y + sp[0] - 1))?.[0]]?.B; B = [t.B?.[0] ?? 0, e?.[1] ?? 0, e?.[2] ?? 0, t.B?.[3] ?? 0]; }
-      const txt = s.z0 && v === 0 ? '' : mostra(v, t.n), k = []; if (B) k.push(`border-width:${B.map(b => b + 'px').join(' ')}`); if (t.g) k.push(`background:${t.g}`); if (t.c) k.push(`color:${t.c}`); if (txt) { k.push(`font-size:${(t.z ?? 10) * 4 / 3}px`); if (t.b) k.push('font-weight:700'); if (t.i) k.push('font-style:italic'); const al = t.h === 'centerContinuous' ? 'center' : t.h && t.h !== 'general' ? t.h : typeof v === 'number' && t.n !== '@' ? 'right' : 'left'; if (al !== 'left') k.push(`text-align:${al}`); if (t.v === 'center' || t.v === 'top') k.push(`vertical-align:${t.v === 'top' ? 'top' : 'middle'}`); if (t.w || (sp && txt.length > 60)) k.push('white-space:pre-wrap'); else if (!t.r && x < x1 && full(x + (sp?.[1] ?? 1))) k.push('overflow:hidden'); if (t.d) k.push(`padding-left:${t.d * 9}px`); }
-      H += `<td${sp ? `${sp[0] > 1 ? ` rowspan="${sp[0]}"` : ''}${sp[1] > 1 ? ` colspan="${sp[1]}"` : ''}` : ''}${k.length ? ` style="${k.join(';')}"` : ''}>${txt ? (t.r ? `<span class="vt">${xe(txt)}</span>` : xe(txt)) : ''}</td>`; } H += '</tr>'; }
-    P.push({ id: NOMES[i][j], land: s.land, w, h: hh, html: `<table class="xl" style="width:${w}px">${H}</table>` }); }));
+    const [y0, x0, y1, x1] = a, skip = new Set(), span = new Map(), cols = [], rows = []; for (const [r1, c1, r2, c2] of s.m) { span.set(r1 + ',' + c1, [r2 - r1 + 1, Math.min(c2, x1) - c1 + 1]); for (let y = r1; y <= r2; y++) for (let x = c1; x <= c2; x++) if (y !== r1 || x !== c1) skip.add(y + ',' + x); }
+    const cel = (x, y) => s.cells.get(col(x) + y), css = (x, y) => M.css[cel(x, y)?.[0]] ?? {}, full = (x, y) => { const o = cel(x, y); return !!o && (o[2] ?? o[1] ?? '') !== ''; }; for (let x = x0; x <= x1; x++) cols.push(Math.round((s.w[x - 1] ?? 9.14) * 7 + 5));
+    for (let y = y0; y <= y1; y++) { const cs = []; for (let x = x0; x <= x1; x++) { if (skip.has(y + ',' + x)) continue; const c = cel(x, y), t = css(x, y), v = c ? (c.length > 2 ? c[2] : c[1]) : null; let sp = span.get(y + ',' + x) ?? [1, 1], B = t.B ?? [0, 0, 0, 0];
+        if (sp[1] === 1 && v && t.h === 'centerContinuous') { let e = x; while (e < x1 && !full(e + 1, y) && css(e + 1, y).h === 'centerContinuous') skip.add(y + ',' + ++e); sp = [1, e - x + 1]; }
+        if (sp[0] * sp[1] > 1) { const e = css(x + sp[1] - 1, y + sp[0] - 1).B ?? []; B = [B[0], e[1] ?? 0, e[2] ?? 0, B[3]]; }
+        const txt = s.z0 && v === 0 ? '' : mostra(v, t.n), al = t.h === 'centerContinuous' ? 'center' : t.h && t.h !== 'general' ? t.h : typeof v === 'number' && t.n !== '@' ? 'right' : 'left';
+        cs.push({ x: x - x0, sp, t, B, txt, al, va: t.v === 'center' ? 'middle' : t.v === 'top' ? 'top' : 'bottom', wrap: !!t.w || (sp[0] * sp[1] > 1 && txt.length > 60), clip: x + sp[1] <= x1 && full(x + sp[1], y) }); }
+      rows.push({ n: y, h: (s.h[y] ?? 12.75) * 4 / 3, cs }); }
+    P.push({ id: NOMES[i][j], land: s.land, cols, rows, w: cols.reduce((p, q) => p + q, 0), h: rows.reduce((p, r) => p + r.h, 0), rep: s.grown ? (s.name === Q ? [13, 22] : s.name === Q4 ? [11, 16] : [0, 0]) : null }); }));
   return P.sort((a, b) => ORD.indexOf(a.id) - ORD.indexOf(b.id));
+}
+/** Folhas em HTML, na ordem dos quadros: [{ id, land, w, h, html }]. */
+const folhas = L => desenho(L).map(({ id, land, w, h, cols, rows }) => ({ id, land, w, h, html: `<table class="xl" style="width:${w}px"><colgroup>${cols.map(c => `<col style="width:${c}px">`).join('')}</colgroup>${rows.map(r => `<tr style="height:${r.h.toFixed(1)}px">${r.cs.map(c => { const { t, sp, txt } = c, k = []; if (c.B.some(Boolean)) k.push(`border-width:${c.B.map(b => b + 'px').join(' ')}`); if (t.g) k.push(`background:${t.g}`); if (t.c) k.push(`color:${t.c}`);
+  if (txt) { k.push(`font-size:${(t.z ?? 10) * 4 / 3}px`); if (t.b) k.push('font-weight:700'); if (t.i) k.push('font-style:italic'); if (c.al !== 'left') k.push(`text-align:${c.al}`); if (c.va !== 'bottom') k.push(`vertical-align:${c.va}`); if (c.wrap) k.push('white-space:pre-wrap'); else if (!t.r && c.clip) k.push('overflow:hidden'); if (t.d) k.push(`padding-left:${t.d * 9}px`); }
+  return `<td${sp[0] > 1 ? ` rowspan="${sp[0]}"` : ''}${sp[1] > 1 ? ` colspan="${sp[1]}"` : ''}${k.length ? ` style="${k.join(';')}"` : ''}>${txt ? (t.r ? `<span class="vt" style="max-height:${rows.slice(rows.indexOf(r), rows.indexOf(r) + sp[0]).reduce((p, q) => p + q.h, 0) - 2}px">${xe(txt)}</span>` : xe(txt)) : ''}</td>`; }).join('')}</tr>`).join('')}</table>` }));
+
+// ---------- PDF ----------
+const LARG = ['278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584', '278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584'].map(s => s.split(' ').map(Number));
+const ESP = { '–': 0x96, '—': 0x97, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '…': 0x85, '€': 0x80 }, ESPL = { 'º': 365, 'ª': 370, '²': 333, '³': 333, '°': 400, '·': 278, '–': 556, '—': 1000, '…': 1000, '•': 350, '‘': 250, '’': 250, '“': 420, '”': 420 };
+const larg = (s, z, b) => { let w = 0; for (const c of s) w += ESPL[c] ?? LARG[b ? 1 : 0][c.normalize('NFD').charCodeAt(0) - 32] ?? 556; return w * z / 1000; };
+const pstr = s => '(' + [...s].map(c => { const n = ESP[c] ?? c.codePointAt(0); return n > 255 || n < 32 ? '?' : n === 40 || n === 41 || n === 92 ? '\\' + c : String.fromCharCode(n); }).join('') + ')', rgb = h => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h ?? ''); return (m ? m.slice(1).map(v => +(parseInt(v, 16) / 255).toFixed(3)) : [0, 0, 0]).join(' '); };
+/** PDF em A4, com texto de verdade (dá para copiar e pesquisar). Uma folha por quadro; tabelas longas continuam na folha seguinte, com o cabeçalho repetido. */
+function pdf(L, titulo = 'Quadros NBR 12721') {
+  const pg = [], n2 = v => +v.toFixed(2);
+  for (const F of desenho(L)) {
+    const W = F.land ? 841.89 : 595.28, H = F.land ? 595.28 : 841.89, m = 28.8, uw = W - 2 * m, uh = H - 2 * m - 7, z = Math.min(1, uw / (F.w * 0.75), F.rep ? 1 : uh / (F.h * 0.75)) * 0.75, max = uh / z, partes = [[]]; let alt = 0;
+    const rep = F.rep ? F.rows.filter(r => r.n >= F.rep[0] && r.n <= F.rep[1]) : [], ra = rep.reduce((s, r) => s + r.h, 0); for (const r of F.rows) { if (F.rep && alt + r.h > max) { partes.push([...rep]); alt = ra; } partes.at(-1).push(r); alt += r.h; }
+    const X = [0]; for (const c of F.cols) X.push(X.at(-1) + c); const ox = (W - F.w * z) / 2;
+    for (const R of partes) {
+      const fundo = [], linha = [], texto = [], Y = [0]; for (const r of R) Y.push(Y.at(-1) + r.h); const px = x => n2(ox + x * z), py = y => n2(H - m - y * z);
+      R.forEach((r, i) => { for (const c of r.cs) { const t = c.t, xa = X[c.x], xb = X[c.x + c.sp[1]], ya = Y[i], yb = Y[Math.min(R.length, i + c.sp[0])], w = xb - xa, h = yb - ya;
+        if (t.g) fundo.push(`${rgb(t.g)} rg ${px(xa)} ${py(yb)} ${n2(w * z)} ${n2(h * z)} re f`); [[xa, ya, xb, ya], [xb, ya, xb, yb], [xa, yb, xb, yb], [xa, ya, xa, yb]].forEach(([a, b, d, e], k) => { if (c.B[k]) linha.push(`${n2(c.B[k] * z)} w ${px(a)} ${py(b)} m ${px(d)} ${py(e)} l S`); });
+        if (!c.txt) continue; const f = (t.z ?? 10) * 4 / 3, b = !!t.b, fn = `/F${(b ? 1 : 0) + (t.i ? 2 : 0)} ${n2(f * z)} Tf`, cor = `${rgb(t.c)} rg`, pad = 3 + (t.d ?? 0) * 9;
+        if (t.r) { const ls = ['']; for (const p of c.txt.split(/(?<= )/)) { if (ls.at(-1) && larg((ls.at(-1) + p).trimEnd(), f, b) > h - 2) ls.push(''); ls[ls.length - 1] += p; } ls.forEach((s, k) => texto.push(`BT ${cor} ${fn} 0 1 -1 0 ${px(xa + w / 2 + f * 0.35 + (k - (ls.length - 1) / 2) * f * 1.15)} ${py(ya + h / 2 + larg(s.trimEnd(), f, b) / 2)} Tm ${pstr(s.trimEnd())} Tj ET`)); continue; }
+        let ls = c.txt.split('\n'); if (c.wrap) ls = ls.flatMap(s => { const o = ['']; for (const p of s.split(/(?<= )/)) { if (o.at(-1) && larg((o.at(-1) + p).trimEnd(), f, b) > w - pad - 2) o.push(''); o[o.length - 1] += p; } return o; });
+        const lh = f * 1.15, tot = ls.length * lh, top = c.va === 'top' ? ya + 1 : c.va === 'middle' ? ya + (h - tot) / 2 : yb - tot - 1, corta = c.clip || (c.wrap && tot > h); if (corta) texto.push(`q ${px(xa)} ${py(yb)} ${n2(w * z)} ${n2(h * z)} re W n`);
+        ls.forEach((s, k) => { if (!s.trim()) return; const l = larg(s, f, b), x = c.al === 'right' ? xb - 2 - l : c.al === 'center' ? xa + (w - l) / 2 : xa + pad; texto.push(`BT ${cor} ${fn} ${px(x)} ${py((corta && tot > h ? ya : top) + k * lh + f * 0.93)} Td ${pstr(s)} Tj ET`); }); if (corta) texto.push('Q'); } });
+      pg.push([W, H, [...fundo, '0 G 2 J', ...linha, ...texto].join('\n')]); }
+  }
+  const ob = ['<</Type/Catalog/Pages 2 0 R/Lang(pt-BR)>>', `<</Type/Pages/Count ${pg.length}/Kids[${pg.map((_, i) => `${8 + i * 2} 0 R`).join(' ')}]>>`, ...['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique', 'Helvetica-BoldOblique'].map(f => `<</Type/Font/Subtype/Type1/BaseFont/${f}/Encoding/WinAnsiEncoding>>`), `<</Title${pstr(titulo)}>>`];
+  pg.forEach(([w, h, s], i) => ob.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</Font<</F0 3 0 R/F1 4 0 R/F2 5 0 R/F3 6 0 R>>>>/Contents ${9 + i * 2} 0 R>>`, `<</Length ${s.length}>>\nstream\n${s}\nendstream`));
+  let o = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const pos = ob.map((s, i) => { const p = o.length; o += `${i + 1} 0 obj\n${s}\nendobj\n`; return p; }), xr = o.length; o += `xref\n0 ${ob.length + 1}\n0000000000 65535 f \n${pos.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${ob.length + 1}/Root 1 0 R/Info 7 0 R>>\nstartxref\n${xr}\n%%EOF`; return Uint8Array.from(o, c => c.charCodeAt(0));
 }
 /** Lê os dados de uma planilha já preenchida neste modelo. get(folha, célula) devolve o valor. */
 function importar(get) {
@@ -156,6 +190,6 @@ function importar(get) {
   for (const k of ['numer', 'pavs', 'pavTxt', 'porPav', 'terreo', 'terreo2', 'pav1', 'pav12', 'fls', 'vaga2']) delete d[k]; for (const [k, , f, r0, base, cols] of MEMO) { const R = []; for (let r = r0; r < r0 + base; r++) { const x = cols.map(([l]) => String(get(f, l + r) ?? '').trim()); if (x.some(Boolean)) R.push(x); } if (R.length) d[k] = R; }
   return d;
 }
-const api = { SECOES, CAMPOS, MEMO, Livro, evalua, preencher, xlsx, folhas, mostra, importar, dec, col };
+const api = { SECOES, CAMPOS, MEMO, Livro, evalua, preencher, xlsx, pdf, folhas, mostra, importar, dec, col };
 if (typeof module !== 'undefined') module.exports = api; else root.QUADROS = api;
 })(typeof window !== 'undefined' ? window : globalThis);
