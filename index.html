@@ -16,7 +16,8 @@
   <nav aria-label="Etapas">
     <button data-v="planta" aria-current="step"><b>1</b>Planta</button>
     <button data-v="areas"><b>2</b>Áreas <i id="nAreas"></i></button>
-    <button data-v="quadros"><b>3</b>Quadros</button>
+    <button data-v="dados"><b>3</b>Dados</button>
+    <button data-v="quadros"><b>4</b>Quadros</button>
   </nav>
   <div class="proj">
     <button class="pri" id="open">Abrir planta</button>
@@ -24,7 +25,7 @@
       <button id="demo">Abrir o exemplo</button><button id="jsonOut">Salvar projeto</button><button id="jsonIn">Abrir projeto salvo</button><button id="undo">Desfazer</button><button id="help">Como usar</button><button id="wipe" class="bad">Apagar todas as áreas</button>
     </div></details>
   </div>
-  <input type="file" id="file" accept=".dxf" hidden><input type="file" id="jfile" accept=".json" hidden>
+  <input type="file" id="file" accept=".dxf" hidden><input type="file" id="jfile" accept=".json" hidden><input type="file" id="xfile" accept=".xlsx,.xls" hidden>
 </header>
 
 <main id="planta">
@@ -56,7 +57,7 @@
         <label id="lTyped" hidden>Área em m²<input id="fArea" inputmode="decimal" placeholder="ex.: 58,40"></label>
         <p class="small" id="selInfo"></p>
         <label class="chk" id="lHole" hidden><input type="checkbox" id="fHole"><span></span></label>
-        <label>Unidade ou ambiente<input id="fNome" list="dlNome" autocomplete="off" placeholder="ex.: Apto 101, Hall"></label><datalist id="dlNome"></datalist>
+        <label>Unidade ou ambiente<input id="fNome" list="dlNome" autocomplete="off" placeholder="ex.: Apto 101, Hall"></label><p class="small" id="many">Para várias unidades iguais, escreva Casa 01 a 33.</p><datalist id="dlNome"></datalist>
         <fieldset id="fCat"><legend>Tipo de área</legend></fieldset>
         <p class="small" id="catHelp"></p>
         <div class="two"><label>Coeficiente<input id="fK" inputmode="decimal"></label><label>Uso<select id="fUso"></select></label></div>
@@ -81,36 +82,34 @@
 <main id="areas" hidden>
   <div class="head"><div><h2>Áreas guardadas</h2><p id="areasSum" class="small"></p></div><button id="typed2">Digitar uma área</button></div>
   <ul class="checks" id="chk1"></ul>
+  <label class="chk"><input type="checkbox" id="duplex"><span>Mesmo nome em pavimentos diferentes é a mesma unidade (casa de dois andares, duplex)</span></label>
   <div id="reg"></div>
 </main>
 
+<main id="dados" hidden>
+  <div class="head"><div><h2>Dados do projeto</h2><p class="small">O que não está na planta. Tudo é opcional para calcular, mas aparece nos quadros.</p></div><button id="impB">Trazer de uma planilha</button></div>
+  <p class="falta small" id="falta"></p>
+  <div id="campos"></div>
+  <details class="card sec"><summary>Coeficientes iniciais</summary><p class="small">Valem para as áreas sem coeficiente próprio.</p><div class="grid"><label>Privativa descoberta ou diferente<input id="kPd" inputmode="decimal" value="0,75"></label><label>Vaga ou não proporcional<input id="kNp" inputmode="decimal" value="0,50"></label><label>Comum descoberta<input id="kCd" inputmode="decimal" value="0,10"></label></div></details>
+  <p><button class="pri" data-v="quadros">Ver os quadros</button></p>
+</main>
+
 <main id="quadros" hidden>
-  <div class="head noprint"><h2>Quadros</h2><div class="row"><button class="pri" id="xls">Baixar Excel</button><button id="pdf">Imprimir ou PDF</button></div></div>
-  <div class="onlyprint" id="ph"></div>
+  <div class="head"><h2>Quadros</h2><div class="row"><button class="pri" id="xls">Baixar Excel</button><button id="pdf">Imprimir ou PDF</button></div></div>
   <div class="sumup" id="sumup"></div>
   <ul class="checks" id="chk2"></ul>
-  <section class="card params noprint"><h3>Dados do projeto</h3>
-    <div class="grid">
-      <label>Empreendimento<input id="obra"></label><label>Responsável técnico e registro<input id="resp"></label>
-      <label>CUB, R$/m²<input id="cub" inputmode="decimal" value="2172,71"></label><label>Terreno, m²<input id="terr" inputmode="decimal"></label>
-    </div>
-    <p class="small">O CUB inicial é o R8-N do SindusCon-SP de maio de 2026. Troque pelo do seu projeto, padrão e mês.</p>
-    <details><summary>Coeficientes iniciais e unidades em mais de um pavimento</summary>
-      <div class="grid"><label>Privativa descoberta ou diferente<input id="kPd" inputmode="decimal" value="0,75"></label><label>Vaga ou não proporcional<input id="kNp" inputmode="decimal" value="0,50"></label><label>Comum descoberta<input id="kCd" inputmode="decimal" value="0,10"></label></div>
-      <p class="small">Valem para as áreas sem coeficiente próprio.</p>
-      <label class="chk"><input type="checkbox" id="duplex"><span>Mesmo nome em pavimentos diferentes é a mesma unidade (duplex)</span></label>
-    </details>
-  </section>
-  <section><h3>Quadro I: áreas por pavimento</h3><div class="scroll"><table id="tQ1"></table></div></section>
-  <section><h3>Quadro II: áreas por unidade</h3><div class="scroll"><table id="tQ2"></table></div></section>
-  <section><h3>Resumo para registro</h3><div class="scroll"><table id="tQ4"></table></div></section>
-  <p class="small">Confira os quadros com o responsável técnico, que assina o documento. O custo é a área equivalente vezes o CUB e não inclui fundações especiais, elevadores e os outros itens do Quadro III.</p>
+  <div class="tabs" id="qtabs" role="tablist" aria-label="Quadros"></div>
+  <div class="folha" id="folha" tabindex="0"></div>
+  <p class="small">Confira os quadros com o responsável técnico, que assina o documento.</p>
 </main>
+<div id="prn" aria-hidden="true"></div>
 
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <noscript>Este app precisa de JavaScript.</noscript>
 <script src="nucleo.js"></script>
+<script src="modelo.js"></script>
+<script src="quadros.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

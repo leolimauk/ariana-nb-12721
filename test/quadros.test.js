@@ -1,0 +1,27 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const N = require('../nucleo.js'), X = require('../quadros.js'), M = require('../modelo.js');
+const Q = 'Q - I , II & IV-A', near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, `${a} != ${b}`);
+const P = { kPd: 0.75, kNp: 0.5, kCd: 0.1, cub: 2000, terr: 1404, duplex: true }, a = (nome, cat, area, pav = 'Térreo', k = null, rep = 1) => ({ nome, cat, area, pav, rep, k, written: null });
+const casas = (n = 33) => [...Array(n)].flatMap((_, i) => { const u = 'Casa ' + String(i + 1).padStart(2, '0'); return [a(u, 'pc', 32.54), a(u, 'pc', 24.77, '2º pavto'), a(u, 'pd', i < 11 ? 5.025 : i === 11 ? 18.025 : i === 12 ? 34.025 : i === 32 ? 27.125 : 9.125, 'Térreo', 0.1)]; }).concat([a('Guarita', 'cc', 16.83), a('Vias', 'cd', 847.35)]);
+const erros = L => L.S.flatMap(s => [...s.cells].filter(([, c]) => /^#(REF|DIV|VALUE|NAME)/.test(c[2] ?? '')).map(([k]) => s.name + k));
+
+test('condomínio de 33 casas: valores conferidos com uma planilha feita à mão', () => {
+  const o = X.preencher(N.calc(casas(), P), { cub: '2302,92', terr: '1404', c36: '500', c60: '5.000,00' }), v = (f, c) => o.L.val(f, c);
+  near(v(Q, 'AG23'), 0.030079149); near(v(Q, 'AI23') + v(Q, 'AH23'), 25.9938, 1e-4); near(v(Q, 'AM23'), 88.3288, 1e-4); near(v(Q, 'AG55'), 0.031228985); near(v(Q, 'AM55'), 111.4225, 1e-4); near(v(Q, 'Q58'), 3063.235); near(v('Q IV-B1', 'F52'), 3063.235, 0.01);
+  assert.equal(v(Q, 'AP58'), 33); assert.equal(v('Inf Prel', 'F22'), 33); assert.equal(v('Q - V', 'E41'), 33); assert.equal(v('Q - V', 'F19'), 'Casa 01 a Casa 33'); near(v('Q - III', 'J71'), Math.round(v(Q, 'R58') * 2302.92 * 100) / 100 + 5500, 0.01); assert.ok(o.checks.every(k => k.ok), JSON.stringify(o.checks)); assert.deepEqual(erros(o.L), []);
+});
+test('mais unidades que o modelo: abre linhas e tudo continua somando', () => {
+  for (const n of [35, 36, 120]) { const o = X.preencher(N.calc(casas(n), P), { cub: 2000, terr: 9000 }), T = 58 + n - 35; assert.equal(o.L.val(Q, 'AP' + T), n); assert.equal(o.L.val(Q, 'AR' + (22 + n)), 'Casa ' + n); assert.equal(o.L.val('Q IV-B1', 'K' + o.tb), n); assert.ok(o.checks.every(k => k.ok), n + JSON.stringify(o.checks)); assert.deepEqual(erros(o.L), []); assert.equal(o.L.val('Inf Prel', 'F22'), n); }
+});
+test('todo campo da tela chega à célula certa, e volta ao importar', () => {
+  const d = { m7: [['Sala', 'Porcelanato', 'Pintura', 'Gesso', '-']], proj: 'PP-4', padrao: 'Alto', data: '2025-05-13', aprov: '2025-03-11' }; X.CAMPOS.forEach(([k, , , , t], i) => { if (!(k in d)) d[k] = t === 'n' ? String(1000 + i) : t === 'p' ? '10' : 'Texto ' + i; });
+  const o = X.preencher(N.calc(casas(), P), d); for (const [k, r, f, c, t] of X.CAMPOS) { const v = o.L.val(f, c); if (k === 'proj') continue; if (t === 'n') near(v, X.dec(d[k])); else if (t === 'p') near(v, 0.1); else if (t === 'd') assert.ok(v > 45000); else assert.equal(v, d[k], r); }
+  assert.equal(o.L.val('Inf Prel', 'I21'), 'PP-4'); assert.equal(o.L.val('Q - III', 'C16'), 'PP-4'); assert.equal(o.L.val(Q, 'K10'), d.resp); assert.equal(o.L.val('Q - VIII', 'H8'), d.resp); assert.equal(o.L.val('Q - VII', 'C13'), 'Porcelanato'); assert.equal(o.falta.length, 1);
+  const w = X.importar((f, c) => o.L.val(f, c)); for (const [k, r, , , t] of X.CAMPOS) if (!['numer', 'pavs'].includes(k)) t === 'n' || t === 'p' ? near(X.dec(w[k]), X.dec(d[k])) : assert.equal(w[k], d[k], r); assert.deepEqual(w.m7, d.m7);
+});
+test('campo em branco sai em branco, sem 0 nem data de 1900', () => { const o = X.preencher(N.calc(casas(3), P), {}); assert.equal(o.L.val(Q, 'K10'), ''); assert.equal(X.mostra(o.L.val('Q - V', 'E37'), 'dd/mm/yyyy'), ''); assert.match(o.falta.join(), /CUB/); assert.match(o.L.by.get(Q).cells.get('K10')[1], /IF\(/); });
+test('unidades dadas em pagamento do terreno', () => { const o = X.preencher(N.calc(casas(10), P), { cub: 2000, dadas: 'Casa 03, casa 07' }), v = c => o.L.val(Q, c); assert.equal(v('BD58'), 2); assert.equal(v('BE58'), 8); near(v('AW58'), 1, 1e-7); near(v('AY58'), v('AT58'), 1); near(v('AZ58'), v('AT25') + v('AT29'), 1); assert.equal(v('AY25'), 0); near(v('BB58'), v('BA58'), 0.01); near(v('AX58'), v('AS58'), 0.01); });
+test('terreno exclusivo por unidade e resto pelo coeficiente', () => { const o = X.preencher(N.calc(casas(4), P), { terr: '500', excl: 'Casa 01: 42,5\ncasa 02 = 40' }), v = c => o.L.val('Q IV-B1', c); assert.equal(v('G17'), 42.5); assert.equal(v('G19'), 0); near(v('I52'), 500, 0.001); });
+test('vaga, pavimentos iguais e memorial com linhas a mais', () => { const o = X.preencher(N.calc([a('Apto 1', 'pc', 50, 'Tipo', null, 4), a('Apto 1', 'np', 48, 'Subsolo', 0.5), a('Hall', 'cc', 20, 'Tipo', null, 4)], { ...P, duplex: false }), { m8: [...Array(6)].map((_, i) => ['D' + i, 'x', '', '', '']) }), v = c => o.L.val(Q, c); assert.equal(v('AB23'), 12); assert.equal(v('AC23'), 6); assert.equal(v('H58'), 48); assert.equal(v('AM58'), 328); assert.equal(o.L.val('Q - VIII', 'B17'), 'D5'); assert.ok(o.checks.every(k => k.ok)); });
+test('fórmulas: precedência, texto, comparação e erro', () => { const L = new X.Livro(), e = s => X.evalua(s, L, 'Inf Prel'); assert.equal(e('1+2*3-4/2'), 5); assert.equal(e('-(2-5)'), 3); assert.equal(e('ROUND(2.675,2)'), 2.68); assert.equal(e('IF(1=2,"a","b"&"c")'), 'bc'); assert.equal(e('1/0'), '#DIV/0!'); assert.equal(X.mostra(1234.5, '#,##0.0000'), '1.234,5000'); });
+test('modelo sem dados de cliente nem fórmula quebrada', () => { const s = JSON.stringify(M.sheets); assert.doesNotMatch(s, /#REF|CREA\/|\d{9,}/); });
