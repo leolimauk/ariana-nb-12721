@@ -1,18 +1,31 @@
 # Ariana NB 12721
 
-Aplicativo web para levantar áreas a partir de plantas em DXF e montar os quadros da ABNT NBR 12721 (Quadros I, II e IV).
+Site que abre a planta em DXF, mede as áreas e monta os quadros da ABNT NBR 12721 em Excel ou PDF.
+Funciona no celular e no computador. O arquivo é lido no próprio aparelho e não é enviado.
 
-## Como usar
+## Uso
 
-1. Abra o `index.html` no navegador (ou acesse a versão publicada no GitHub Pages).
-2. Toque em **Abrir DXF** e escolha a planta exportada do AutoCAD/ArchiCAD em DXF. O arquivo é processado no próprio navegador e não é enviado para nenhum servidor.
-3. Use **Próximo desenho** se o arquivo tiver mais de uma planta e **Ajustar** para enquadrar.
-4. **Tocar para medir**: toque dentro de um lote ou ambiente para fechar a área pelas linhas do desenho. **Detectar áreas na tela** fecha todas as áreas visíveis que têm texto dentro e compara com a área escrita.
-5. Classifique cada área (privativa coberta, terraço/descoberta, comum coberta, comum descoberta), informe o pavimento e o número de pavimentos iguais.
-6. Ajuste coeficientes, CUB e área do terreno e toque em **Baixar quadros (.xlsx)**.
+1. **Planta**: abra o DXF, confira a escala com *Distância* e toque em *Detectar* ou em cada ambiente. Se faltar uma linha, use *Contornar*.
+2. **Áreas**: confira nome, tipo, coeficiente e pavimento. Vaga e sacada usam o nome da unidade a que pertencem.
+3. **Quadros**: informe CUB e terreno e baixe o Excel (com fórmulas) ou o PDF.
 
-## Observações
+*Projeto > Salvar projeto* guarda tudo em um arquivo. As áreas também ficam salvas no navegador, por planta.
 
-- A escala do desenho é detectada pelo tamanho das linhas; confira no seletor "Unidade do desenho".
-- As áreas são fechadas pelas linhas das camadas marcadas. Para área privativa real com paredes até o eixo, marque as camadas de eixo ou de face externa das paredes.
-- Os quadros devem ser conferidos e assinados pelo responsável técnico.
+## O que é calculado
+
+- Área real e equivalente por pavimento (Quadro I) e por unidade (Quadro II).
+- Áreas privativas, comuns proporcionais e de divisão não proporcional, como vagas.
+- Coeficiente de proporcionalidade, parte do terreno e custo básico pelo CUB.
+- Avisos: soma que não fecha, medida diferente da escrita na planta, área sem nome, vaga sem unidade.
+
+Os coeficientes sugeridos são as faixas usuais do item 5.7.3. Confira na edição da norma em uso.
+O custo não inclui os outros itens do Quadro III. Os quadros devem ser conferidos e assinados pelo responsável técnico.
+
+## Código
+
+Site estático, sem etapa de compilação: basta abrir `index.html`.
+
+- `nucleo.js`: leitura do DXF, fechamento de áreas e cálculos, sem depender da tela.
+- `app.js` e `estilo.css`: tela.
+- `test/`: testes do núcleo, com `npm test` (Node 20 ou mais novo).
+- `vendor/`: planilha (xlsx-js-style) e fonte (Schibsted Grotesk), com as licenças.
